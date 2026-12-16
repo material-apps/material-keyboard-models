@@ -175,40 +175,40 @@ LANGUAGES = {
         ],
     },
     "pl": _language("pl", "Polish", POLISH_ALPHABET, [
-        _leipzig("pol_news_2024_1M"),
-        _leipzig("pol-com_web_2018_1M"),
+        _leipzig("pol_news_2024_1M", "60f79d00b23afbeb48e9350937cb9c748b73d9a9ff6e7a06ea5197adca58762d"),
+        _leipzig("pol-com_web_2018_1M", "8882edd76dce9bc85dfc0c44d21866c37eabc6b4ec0a29dffca912b8ccc354c5"),
     ]),
     "tr": _language("tr", "Turkish", TURKISH_ALPHABET, [
-        _leipzig("tur_news_2024_1M"),
-        _leipzig("tur-tr_web_2019_1M"),
+        _leipzig("tur_news_2024_1M", "7f4ba999f97ae0637c9ba1d49e09e317cd3e5c0700779b2ed1479f3d83319910"),
+        _leipzig("tur-tr_web_2019_1M", "5b7c6e5feb94f93cda6bfe4c3339993ddde12a0cbdb4306979ff4c913a4bcd25"),
     ], ignore_chars="\u0307"),
     "id": _language("id", "Indonesian", INDONESIAN_ALPHABET, [
-        _leipzig("ind_news_2024_1M"),
-        _leipzig("ind-com_web_2018_1M"),
+        _leipzig("ind_news_2024_1M", "9c836eaa9847b90896bce3467f2ef23ce10eaa327b562bdefcaf32aa759feedd"),
+        _leipzig("ind-com_web_2018_1M", "3c1d92bc65f37965a885fe4e4d7ad7859dfcc8cdbae76d41213c5df88aac4595"),
     ]),
     "vi": _language("vi", "Vietnamese", VIETNAMESE_ALPHABET, [
-        _leipzig("vie_news_2022_1M"),
-        _leipzig("vie-vn_web_2015_1M"),
+        _leipzig("vie_news_2022_1M", "0f85f20b637f15f4fe2dac82b38ca96bcd4310b18187c50b73c9e6aa3dab5aef"),
+        _leipzig("vie-vn_web_2015_1M", "14dd383d8870e3b0e4e54557dea7a335196d0d48696def4c866dbc62c62d842e"),
     ]),
     "ru": _language("ru", "Russian", RUSSIAN_ALPHABET, [
-        _leipzig("rus_news_2024_1M"),
-        _leipzig("rus_web_2002_1M"),
+        _leipzig("rus_news_2024_1M", "7df13a6ba25c47fde0e156c1ef670fce7a86b126ee9ff9d7246ba840ef964242"),
+        _leipzig("rus_web_2002_1M", "59762f8d7d33983b9c67a0f8f2d73f4b09498b76193014996d1759ebbfafd61f"),
     ]),
     "ar": _language("ar", "Arabic", ARABIC_ALPHABET, [
-        _leipzig("ara_news_2022_1M"),
-        _leipzig("ara-eg_web_2015_300K"),
+        _leipzig("ara_news_2022_1M", "507bad9a842ec48d91f7843b7ff198a7d222357972c591567c7ea2acc8fb5a5a"),
+        _leipzig("ara-eg_web_2015_300K", "bc4e0bfcf784dd298042e31d367767fe2aca9096692f938591162b1fd03121f5"),
     ], ignore_chars=ARABIC_IGNORE_CHARS),
     "hi": _language("hi", "Hindi", HINDI_ALPHABET, [
-        _leipzig("hin_news_2022_1M"),
-        _leipzig("hin-in_web_2015_1M"),
+        _leipzig("hin_news_2022_1M", "4c66f96c4e99e1d4277f183320457acae0597f4d314243e65ec371059eecec63"),
+        _leipzig("hin-in_web_2015_1M", "bf83e5687418a9e9adc786d3187a65cd7d4a26b5e88635dfa252b698dd98e1eb"),
     ]),
     "bn": _language("bn", "Bengali", BENGALI_ALPHABET, [
-        _leipzig("ben_newscrawl_2017_1M"),
-        _leipzig("ben-bd_web_2017_1M"),
+        _leipzig("ben_newscrawl_2017_1M", "02344cb5609ec8ee227ac66758b2ec193d9978db27044f95c2dd83957da36dbb"),
+        _leipzig("ben-bd_web_2017_1M", "720066a7ad05432fde104dc03171e8b49d559f6c8135039e69f7fc93bb1d4347"),
     ], min_pair=10),
     "ur": _language("ur", "Urdu", URDU_ALPHABET, [
-        _leipzig("urd_newscrawl_2016_1M"),
-        _leipzig("urd-in_web_2015_100K"),
+        _leipzig("urd_newscrawl_2016_1M", "a08b70f8fa8415a9892320b5e7bf2809c5071fd668a417d055681f0e0c2b06fe"),
+        _leipzig("urd-in_web_2015_100K", "b6eaf8e70a1b491085154cd4eb0773749b358dd54fed9bc3c64257cf88c44e4b"),
     ], min_pair=10, ignore_chars=URDU_IGNORE_CHARS),
 }
 

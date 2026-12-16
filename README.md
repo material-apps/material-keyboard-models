@@ -38,7 +38,14 @@ Android app lives in the separate `material-keyboard` repository.
 
 ## Current status
 
-Pilot Dutch (`nl`) pack built and verified in GitHub Actions:
+All ten target languages (`nl`, `pl`, `tr`, `id`, `vi`, `ru`, `ar`, `hi`,
+`bn`, `ur`) are configured with SHA-256-pinned Leipzig corpora and built as
+`typing-packs-<lang>` workflow artifacts. See the per-language statistics
+table in [docs/PLAN.md](docs/PLAN.md). Only the Dutch pilot `nl.zip` is
+published in release `lang-packs-2`; the nine new packs were built with
+`publish=false`.
+
+Dutch pilot details:
 
 - Model: 150,000 words, 125,555 pairs, 57-letter alphabet,
   3,334,255 bytes (`nl.mtkb`, sha256
@@ -50,7 +57,8 @@ Pilot Dutch (`nl`) pack built and verified in GitHub Actions:
 - Top words: `de`, `van`, `het`, `in`, `een`, `en`, `is`, `op`, `zijn`, `dat`.
 - Top bigrams: `van de`, `in de`, `van het`, `in het`, `op de`, `voor de`.
 
-The remaining target languages are still planned.
+The remaining target languages are now built as artifacts; publishing them
+remains a separate step.
 
 ## Documentation
 
