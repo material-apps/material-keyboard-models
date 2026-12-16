@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build a Material Keyboard dictionary (.dict, MTKB v1) from sentence-per-line corpora.
+"""Build a Material Keyboard typing model (.mtkb, MTKB v1) from sentence-per-line corpora.
 
-CLI: python3 tools/build_mtkb.py <lang> <workdir> <out.dict>
+CLI: python3 tools/build_mtkb.py <lang> <workdir> <out.mtkb>
      [--stats-out path] [--hashes path]
 
 This is an independently written stdlib-only builder that reuses upstream
@@ -9,10 +9,9 @@ Hex's MIT-licensed writer logic/format knowledge and corpus-selection/cost
 formulas (Copyright (c) 2026 Christopher Langton; see THIRD_PARTY_NOTICES.md).
 It does not include Hex's Google Books pipeline.
 
-Format: Material Keyboard dictionary format (.dict, MTKB v1), little-endian;
-same layout as HXTM v3. It is NOT AOSP BinaryDictionary-compatible: the
-`.dict` extension is shared (like Unexpected Keyboard's `.cdict`), and the
-magic header distinguishes this format.
+Format: Material Keyboard typing model format (.mtkb, MTKB v1), little-endian;
+same layout as HXTM v3. It is NOT AOSP BinaryDictionary-compatible; the
+`MTKB` magic header distinguishes this format.
   magic "MTKB" (u32 0x424B544D), u32 version=1, u32 words N, u32 pairs B,
   u32 blob bytes, u32 alphabet A, char[4] language
   A x (u32 scalar, u8 code, u8 base code, u16 0)  codes 1..A by scalar
@@ -92,7 +91,7 @@ def corpus_files(workdir):
         raise SystemExit(f"workdir is not a directory: {workdir}")
     files = sorted(
         p for p in workdir.rglob("*")
-        if p.is_file() and not p.name.startswith(".") and p.suffix.lower() not in (".gz", ".tar", ".zip", ".dict", ".json")
+        if p.is_file() and not p.name.startswith(".") and p.suffix.lower() not in (".gz", ".tar", ".zip", ".mtkb", ".json")
     )
     if not files:
         raise SystemExit(f"no corpus text files found under {workdir}")
@@ -133,7 +132,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Build an MTKB v1 model from sentence-per-line corpora.")
     parser.add_argument("lang", help="configured language code (e.g. nl)")
     parser.add_argument("workdir", help="directory containing corpus sentence text file(s)")
-    parser.add_argument("out", help="output .dict path")
+    parser.add_argument("out", help="output .mtkb path")
     parser.add_argument("--stats-out", help="optional JSON stats output path")
     parser.add_argument("--hashes", help="optional TSV of corpus archive name -> observed sha256")
     args = parser.parse_args(argv)
@@ -310,8 +309,8 @@ def main(argv=None):
         "name": cfg["name"],
         "engine": "mtkb-v1",
         "version": 1,
-        "format": "dict",
-        "formatName": "Material Keyboard dictionary format (.dict, MTKB v1)",
+        "format": "mtkb",
+        "formatName": "Material Keyboard typing model format (.mtkb, MTKB v1)",
         "magic": "MTKB",
         "file": out_path.name,
         "bytes": len(out),

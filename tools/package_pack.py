@@ -27,14 +27,14 @@ def build_zip(model_path, zip_path):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Package a Material Keyboard dictionary model (.dict, MTKB v1).")
+    parser = argparse.ArgumentParser(description="Package a Material Keyboard typing model (.mtkb, MTKB v1).")
     parser.add_argument("lang", help="language code")
-    parser.add_argument("dist_dir", help="directory containing <lang>.dict and <lang>.stats.json")
+    parser.add_argument("dist_dir", help="directory containing <lang>.mtkb and <lang>.stats.json")
     args = parser.parse_args(argv)
 
     cfg = language_config(args.lang)
     dist = Path(args.dist_dir)
-    model_path = dist / f"{args.lang}.dict"
+    model_path = dist / f"{args.lang}.mtkb"
     stats_path = dist / f"{args.lang}.stats.json"
     if not model_path.is_file():
         raise SystemExit(f"missing model: {model_path}")

@@ -2,15 +2,14 @@
 
 ## Status
 
-Material Keyboard dictionary format (`.dict`, MTKB v1) pipeline is
+Material Keyboard typing model format (`.mtkb`, MTKB v1) pipeline is
 implemented (`tools/build_mtkb.py`, `tools/languages.py`,
 `tools/package_pack.py`, `.github/workflows/build-packs.yml`). The Dutch
-(`nl`) pilot model has been built in GitHub Actions; other target languages
-are not configured yet.
+(`nl`) pilot model has been built in GitHub Actions and published as release
+assets; other target languages are not configured yet.
 
-The format is NOT AOSP BinaryDictionary-compatible: `.dict` is shared with
-other dictionary formats (similar to Unexpected Keyboard's `.cdict`), and the
-`MTKB` magic header distinguishes it.
+The format is NOT AOSP BinaryDictionary-compatible; the `MTKB` magic header
+distinguishes it.
 
 ## Target languages
 
@@ -42,9 +41,9 @@ other dictionary formats (similar to Unexpected Keyboard's `.cdict`), and the
   clamped to 255. Pair scoring uses
   `count(a,b) * ln((count(a,b)/count(a)) / (0.4 * count(b)/total))`, keeping
   positive-gain pairs best first within the `max_bytes` budget.
-- First packs are `.dict`-only (a single `<code>.dict` per pack, no `.valid` or
-  `.capitals` sidecars yet). Format is finalized as Material Keyboard
-  dictionary format (`.dict`, MTKB v1).
+- First packs are `.mtkb`-only (a single `<code>.mtkb` per pack, no `.valid` or
+  `.capitals` sidecars yet). Format is finalized as Material Keyboard typing
+  model format (`.mtkb`, MTKB v1).
 
 ## Size and model budgets
 
@@ -52,10 +51,10 @@ other dictionary formats (similar to Unexpected Keyboard's `.cdict`), and the
 - Reader caps: 250,000 words, 2,000,000 word pairs, 250 alphabet symbols,
   32,000,000-byte mapped model.
 - Dutch pilot result: 150,000 words (default `max_words`), 125,555 pairs,
-  57-letter alphabet, 3,334,255-byte `nl.dict` (sha256
+  57-letter alphabet, 3,334,255-byte `nl.mtkb` (sha256
   `45eb11b2546491030d746d698f28019f51f0f5efa101300dbaf339082b064cad`),
   `nl.zip` 3,334,367 bytes (sha256
-  `fdcf5e2bd56a702d33d50ec6caae3c5a04bf1d3837b62d42ef4ef8330ce61837`),
+  `d305fd95e4f4100fba1579a5a8d950bbb76085238ed2d401edb55dc151baa3c9`),
   from 2,000,000 sentences / 30,150,301 tokens. `min_pair` is 20 and
   `min_word_count` is 3.
 
@@ -63,13 +62,14 @@ other dictionary formats (similar to Unexpected Keyboard's `.cdict`), and the
 
 - The matrix workflow is triggered manually with `workflow_dispatch`
   (`languages` input default `nl`, `publish` default `false`).
-- Each job uploads artifact `typing-packs-<lang>` with `<lang>.dict`,
+- Each job uploads artifact `typing-packs-<lang>` with `<lang>.mtkb`,
   `<lang>.zip`, `<lang>.manifest.json`, and `<lang>.stats.json`.
 - Manifest fields include `code`, `name`, `engine` (`mtkb-v1`), `version`,
   `url`, `asset`, `sizeBytes`, `sha256` (of zip), `modelStats`, and `sources`
   with name/url/license/attribution/sha256. `modelStats` records `format`
-  `dict`, format name, file `<lang>.dict`, and build statistics.
-- Release assets are uploaded to tag `lang-packs-2` only when `publish` is
-  true. URL pattern:
+  `mtkb`, format name, file `<lang>.mtkb`, and build statistics.
+- Release assets `<lang>.zip` and `<lang>.manifest.json` are uploaded to tag
+  `lang-packs-2` only when `publish` is true, using `--clobber` to replace
+  existing assets. URL pattern:
   `https://github.com/material-apps/material-keyboard-models/releases/download/lang-packs-2/<code>.zip`.
 - Neural models are out of scope.
