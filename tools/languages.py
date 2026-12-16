@@ -3,7 +3,13 @@
 Alphabet specification is an explicit lowercase string of allowed characters.
 Before tokenization, corpus text is NFC-normalized and lowercased; apostrophe
 variants are folded to ASCII apostrophe. Apostrophe is allowed inside a word
-only (leading/trailing apostrophes are stripped).
+only (leading/trailing apostrophes are stripped). Tokenization matches runs
+from this explicit alphabet only; it does not use str.isalpha, which is
+important for Indic scripts where combining marks (Mn) are part of a word.
+
+Optional `ignore_chars` are removed from the lowered/normalized line before
+matching: Arabic harakat and tatweel, Urdu ZWNJ/ZWJ and bidi marks, and the
+combining dot that str.lower() leaves after Turkish İ (U+0130 -> i + U+0307).
 
 Reader limits from the app's TypingModel.kt:
   words 1..250,000, pairs 0..2,000,000, alphabet 1..250,
@@ -22,6 +28,113 @@ DUTCH_ALPHABET = (
     "àáâãäåæçèéêëìíîïñòóôõöøùúûüýÿœ"
     "'"
 )
+
+POLISH_ALPHABET = "abcdefghijklmnopqrstuvwxyząćęłńóśźż"
+
+# Turkish a-z + ç ğ ı ö ş ü, plus â î û seen in loanwords/names.
+TURKISH_ALPHABET = "abcçdefgğhıijklmnoöprsştuüvyzâîû"
+
+INDONESIAN_ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+
+# Full lowercase precomposed Vietnamese alphabet: a-z, ă â đ ê ô ơ ư, and
+# all tone-marked forms (NFC; lowercasing uses str.lower).
+VIETNAMESE_ALPHABET = (
+    "aàáảãạăằắẳẵặâầấẩẫậ"
+    "b"
+    "c"
+    "dđ"
+    "eèéẻẽẹêềếểễệ"
+    "f"
+    "g"
+    "h"
+    "iìíỉĩị"
+    "j"
+    "k"
+    "l"
+    "m"
+    "n"
+    "oòóỏõọôồốổỗộơờớởỡợ"
+    "p"
+    "q"
+    "r"
+    "s"
+    "t"
+    "uùúủũụưừứửữự"
+    "v"
+    "w"
+    "x"
+    "yỳýỷỹỵ"
+    "z"
+)
+
+RUSSIAN_ALPHABET = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+
+# Standard Arabic letters plus hamza forms. Harakat and tatweel are removed
+# via ignore_chars rather than tokenized.
+ARABIC_ALPHABET = "ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي"
+ARABIC_IGNORE_CHARS = "\u0640\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655\u0670"
+
+# Urdu letters plus standard Arabic letters and hamza forms. ZWNJ/ZWJ and
+# bidi marks are ignored (removed), as are Arabic harakat/tatweel.
+URDU_ALPHABET = ARABIC_ALPHABET + "پٹچڈڑژگکںھہیےۃ"
+URDU_IGNORE_CHARS = ARABIC_IGNORE_CHARS + "\u200c\u200d\u200e\u200f"
+
+# Devanagari independent vowels, consonants, matras/vowel signs and marks.
+# Nukta consonants (क़ ख़ ग़ ज़ ड़ ढ़ फ़ य़) normalize under NFC to base
+# consonant + nukta (U+093C), so both are represented in this explicit set.
+# ऑ and ॉ are included for common Hindi loanwords. Danda (।) and digits are
+# intentionally excluded.
+HINDI_ALPHABET = (
+    "अआइईउऊऋएऐओऔऑ"
+    "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह"
+    "ािीुूृेैोौॉ"
+    "ंँः़्"
+)
+
+# Bengali independent vowels, consonants, vowel signs and marks. ড় ঢ় য়
+# normalize under NFC to base consonant + nukta (U+09BC). Khanda ta (ৎ),
+# au length mark (ৗ), anusvara/chandrabindu/visarga/virama are included.
+BENGALI_ALPHABET = (
+    "অআইঈউঊঋএঐওঔ"
+    "কখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহ"
+    "ািীুূৃেৈোৌ"
+    "ংঁঃ্ৎ"
+    "়ৗ"
+)
+
+
+def _leipzig(name, sha256=None):
+    return {
+        "name": name,
+        "url": f"https://downloads.wortschatz-leipzig.de/corpora/{name}.tar.gz",
+        "license": "CC BY 4.0",
+        "attribution": (
+            "Leipzig Corpora Collection, Universität Leipzig: "
+            f"{name} (CC BY 4.0), https://wortschatz-leipzig.de"
+        ),
+        "sha256": sha256,
+    }
+
+
+def _language(code, name, alphabet, corpora, min_pair=20, ignore_chars=""):
+    cfg = {
+        "code": code,
+        "name": name,
+        "alphabet": alphabet,
+        "alphabet_kind": "explicit",
+        "lowercase": True,
+        "normalize": "NFC",
+        "max_words": 150_000,
+        "min_word_count": 3,
+        "max_bytes": 10_000_000,
+        "min_pair": min_pair,
+        "max_pairs": READER_MAX_PAIRS,
+        "corpora": corpora,
+    }
+    if ignore_chars:
+        cfg["ignore_chars"] = ignore_chars
+    return cfg
+
 
 LANGUAGES = {
     "nl": {
@@ -61,6 +174,42 @@ LANGUAGES = {
             },
         ],
     },
+    "pl": _language("pl", "Polish", POLISH_ALPHABET, [
+        _leipzig("pol_news_2024_1M"),
+        _leipzig("pol-com_web_2018_1M"),
+    ]),
+    "tr": _language("tr", "Turkish", TURKISH_ALPHABET, [
+        _leipzig("tur_news_2024_1M"),
+        _leipzig("tur-tr_web_2019_1M"),
+    ], ignore_chars="\u0307"),
+    "id": _language("id", "Indonesian", INDONESIAN_ALPHABET, [
+        _leipzig("ind_news_2024_1M"),
+        _leipzig("ind-com_web_2018_1M"),
+    ]),
+    "vi": _language("vi", "Vietnamese", VIETNAMESE_ALPHABET, [
+        _leipzig("vie_news_2022_1M"),
+        _leipzig("vie-vn_web_2015_1M"),
+    ]),
+    "ru": _language("ru", "Russian", RUSSIAN_ALPHABET, [
+        _leipzig("rus_news_2024_1M"),
+        _leipzig("rus_web_2002_1M"),
+    ]),
+    "ar": _language("ar", "Arabic", ARABIC_ALPHABET, [
+        _leipzig("ara_news_2022_1M"),
+        _leipzig("ara-eg_web_2015_300K"),
+    ], ignore_chars=ARABIC_IGNORE_CHARS),
+    "hi": _language("hi", "Hindi", HINDI_ALPHABET, [
+        _leipzig("hin_news_2022_1M"),
+        _leipzig("hin-in_web_2015_1M"),
+    ]),
+    "bn": _language("bn", "Bengali", BENGALI_ALPHABET, [
+        _leipzig("ben_newscrawl_2017_1M"),
+        _leipzig("ben-bd_web_2017_1M"),
+    ], min_pair=10),
+    "ur": _language("ur", "Urdu", URDU_ALPHABET, [
+        _leipzig("urd_newscrawl_2016_1M"),
+        _leipzig("urd-in_web_2015_100K"),
+    ], min_pair=10, ignore_chars=URDU_IGNORE_CHARS),
 }
 
 

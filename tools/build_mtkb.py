@@ -66,7 +66,8 @@ class Tokenizer:
             raise SystemExit(f"alphabet has {len(self.alphabet)} characters; reader cap is {READER_MAX_ALPHABET}")
         self.normalization = config.get("normalize", "NFC")
         self.lowercase = config.get("lowercase", True)
-        allowed = re.escape("".join(sorted(set(self.alphabet) | {"'"})))
+        self.ignore_chars = config.get("ignore_chars", "")
+        allowed = re.escape("".join(sorted(self.alphabet)))
         self.pattern = re.compile(f"[{allowed}]+")
 
     def tokens(self, line):
@@ -74,6 +75,10 @@ class Tokenizer:
             line = unicodedata.normalize(self.normalization, line)
         if self.lowercase:
             line = line.lower()
+        if self.normalization:
+            line = unicodedata.normalize(self.normalization, line)
+        if self.ignore_chars:
+            line = line.translate({ord(c): None for c in self.ignore_chars})
         line = normalize_apostrophes(line)
         out = []
         for match in self.pattern.finditer(line):

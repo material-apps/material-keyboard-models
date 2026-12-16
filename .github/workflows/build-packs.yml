@@ -102,9 +102,15 @@ jobs:
             extract="$work/extract-$name"
             mkdir -p "$extract"
             tar -xzf "$archive" -C "$extract"
-            mapfile -d '' sentence_files < <(find "$extract" -type f -name '*sentences*.txt' -print0)
+            mapfile -d '' sentence_files < <(find "$extract" -type f -name "$name-sentences.txt" -print0)
             if [ "${#sentence_files[@]}" -eq 0 ]; then
-              echo "::error::No *sentences*.txt found in $name archive"
+              mapfile -d '' sentence_files < <(find "$extract" -type f -name '*-sentences.txt' -print0)
+            fi
+            if [ "${#sentence_files[@]}" -eq 0 ]; then
+              mapfile -d '' sentence_files < <(find "$extract" -type f -name '*sentences*.txt' -print0)
+            fi
+            if [ "${#sentence_files[@]}" -eq 0 ]; then
+              echo "::error::No sentence file found in $name archive"
               find "$extract" -type f | head -30
               exit 1
             fi
