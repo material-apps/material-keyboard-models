@@ -126,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          python3 tools/build_mtkb.py "$LANG_CODE" "$CORPUS_DIR" "dist/$LANG_CODE.mtkb" \
+          python3 tools/build_mtkb.py "$LANG_CODE" "$CORPUS_DIR" "dist/$LANG_CODE.dict" \
             --stats-out "dist/$LANG_CODE.stats.json" --hashes "$HASHES_FILE"
 
       - name: Package zip and manifest
@@ -143,7 +143,7 @@ jobs:
         with:
           name: typing-packs-${{ matrix.lang }}
           path: |
-            dist/${{ matrix.lang }}.mtkb
+            dist/${{ matrix.lang }}.dict
             dist/${{ matrix.lang }}.zip
             dist/${{ matrix.lang }}.manifest.json
             dist/${{ matrix.lang }}.stats.json

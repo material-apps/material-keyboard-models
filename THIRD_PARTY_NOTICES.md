@@ -6,8 +6,8 @@ retain the MIT license below.
 
 ## Hex (MIT)
 
-Future tools in this repository, including `tools/build_hxtm.py`, derive from
-Hex's MIT-licensed typing model builder:
+The typing model writer in this repository (`tools/build_mtkb.py`) derives
+from Hex's MIT-licensed typing model builder:
 
 MIT License
 

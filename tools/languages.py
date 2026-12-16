@@ -46,7 +46,7 @@ LANGUAGES = {
                     "nld_news_2024_1M (CC BY 4.0), "
                     "https://wortschatz-leipzig.de"
                 ),
-                "sha256": None,
+                "sha256": "1badc58eb5227580c03a75f5253ded10b78f1a0f67ba8f87d679891e88fbe394",
             },
             {
                 "name": "nld_wikipedia_2021_1M",
@@ -57,7 +57,7 @@ LANGUAGES = {
                     "nld_wikipedia_2021_1M (CC BY 4.0), "
                     "https://wortschatz-leipzig.de"
                 ),
-                "sha256": None,
+                "sha256": "4205c6638ee85ab29644402d9237cd5d3df1ece4e152d1b453134fec80588aee",
             },
         ],
     },

@@ -1,7 +1,11 @@
-# Typing model binary format
+# Material Keyboard dictionary format (.dict, MTKB v1)
 
-MTKB v1 (extension `.mtkb`) is the model format produced by this repository.
-It keeps the exact binary layout of HXTM v3, with its own magic and version:
+The Material Keyboard dictionary format (`.dict`, MTKB v1) is the model format
+produced by this repository. It is **NOT AOSP BinaryDictionary-compatible**:
+the `.dict` extension is shared with other dictionary formats (similar to
+Unexpected Keyboard's `.cdict`), and the `MTKB` magic header distinguishes
+this format. It keeps the exact binary layout of HXTM v3, with its own magic
+and version:
 
 - Magic: ASCII `MTKB` at offset 0 (little-endian u32 `0x424B544D`)
 - Version: u32 `1` at offset 4
@@ -57,4 +61,5 @@ layout above.
 ## History
 
 HXTM v3 uses magic `HXTM` (`0x4d545848`) and version `3` with this same layout.
-MTKB v1 is written by `tools/build_mtkb.py`.
+The Material Keyboard dictionary format (`.dict`, MTKB v1) is written by
+`tools/build_mtkb.py`.

@@ -2,42 +2,74 @@
 
 ## Status
 
-Scaffold only; the build pipeline and language packs are not implemented in
-this repository yet.
+Material Keyboard dictionary format (`.dict`, MTKB v1) pipeline is
+implemented (`tools/build_mtkb.py`, `tools/languages.py`,
+`tools/package_pack.py`, `.github/workflows/build-packs.yml`). The Dutch
+(`nl`) pilot model has been built in GitHub Actions; other target languages
+are not configured yet.
+
+The format is NOT AOSP BinaryDictionary-compatible: `.dict` is shared with
+other dictionary formats (similar to Unexpected Keyboard's `.cdict`), and the
+`MTKB` magic header distinguishes it.
 
 ## Target languages
 
-Ten new language packs are planned:
-
-`id`, `hi`, `ar`, `tr`, `nl`, `ru`, `vi`, `bn`, `ur`, `pl`
-
-The six existing packs (`es`, `de`, `fr`, `it`, `nb`, `pt`) remain Hex
-originals hosted by the app repository for now.
+- Built pilot: `nl`
+- Planned new packs: `id`, `hi`, `ar`, `tr`, `nl` (done), `ru`, `vi`, `bn`,
+  `ur`, `pl`
+- The six existing packs (`es`, `de`, `fr`, `it`, `nb`, `pt`) remain Hex
+  originals hosted by the app repository for now.
 
 ## Sources and pipeline
 
 - Corpus sources: Leipzig Corpora Collection (CC BY 4.0) and Wikipedia
-  (CC BY-SA). Per-language configs will record source choice, attribution,
-  and license details.
-- A corpus-to-unigram/bigram converter will feed the builder's `write_model`.
-- `tools/build_hxtm.py`, derived from Hex's MIT-licensed v3 builder, will be
-  added with per-language configs.
-- First packs will be `.hextm`-only (a single `<code>.hextm` per pack);
-  optional `.valid` and `.capitals` sidecars come later.
-- The planned rename to `.mtkb` (MTKB format) happens in a later
-  format-rename slice; the binary layout is unchanged and the new magic header
-  and version remain TBD.
+  (CC BY-SA). Per-language configs record source URLs, licenses, attribution,
+  and SHA-256 archive pins.
+- Dutch config uses Leipzig `nld_news_2024_1M` and `nld_wikipedia_2021_1M`
+  (both CC BY 4.0), pinned by SHA-256 in `tools/languages.py`. A workflow run
+  fails if a downloaded archive does not match its pin.
+- Corpus sentence files are `id<TAB>sentence` (numeric prefix stripped).
+  Text is NFC-normalized and lowercased; the explicit alphabet includes Latin
+  accents used in Dutch plus apostrophe. Apostrophes are folded to ASCII `'`
+  and allowed inside a word only (leading/trailing ones are stripped).
+- The builder counts unigrams, filters by `min_word_count` and top
+  `max_words`, then counts line-internal bigrams whose words are both in the
+  vocabulary. Rare pairs are pruned periodically only if the pair table grows
+  large, then filtered by `min_pair`.
+- Word ordering/alphabet mapping and quantized costs mirror upstream Hex's
+  `write_model()`: sorted Unicode scalars become codes `1..A`, base code is
+  `NFD(c)[0]`, words sort by code bytes, costs are `-ln(p) * 8` rounded and
+  clamped to 255. Pair scoring uses
+  `count(a,b) * ln((count(a,b)/count(a)) / (0.4 * count(b)/total))`, keeping
+  positive-gain pairs best first within the `max_bytes` budget.
+- First packs are `.dict`-only (a single `<code>.dict` per pack, no `.valid` or
+  `.capitals` sidecars yet). Format is finalized as Material Keyboard
+  dictionary format (`.dict`, MTKB v1).
 
 ## Size and model budgets
 
-- Target up to ~10 MB per language.
-- Reader caps: 250,000 words and 2,000,000 word pairs per model.
+- Target up to ~10 MB per language (default config `max_bytes` 10,000,000).
+- Reader caps: 250,000 words, 2,000,000 word pairs, 250 alphabet symbols,
+  32,000,000-byte mapped model.
+- Dutch pilot result: 150,000 words (default `max_words`), 125,555 pairs,
+  57-letter alphabet, 3,334,255-byte `nl.dict` (sha256
+  `45eb11b2546491030d746d698f28019f51f0f5efa101300dbaf339082b064cad`),
+  `nl.zip` 3,334,367 bytes (sha256
+  `fdcf5e2bd56a702d33d50ec6caae3c5a04bf1d3837b62d42ef4ef8330ce61837`),
+  from 2,000,000 sentences / 30,150,301 tokens. `min_pair` is 20 and
+  `min_word_count` is 3.
 
 ## Packaging and publication
 
-- A matrix workflow driven by `workflow_dispatch` will build the language
-  packs.
-- Packs will be published as release assets in this repository, one
-  `<code>.zip` per language, matching the app's `typing-packs.json` URLs.
-- Release tag naming is TBD (for example, `lang-packs-2`).
+- The matrix workflow is triggered manually with `workflow_dispatch`
+  (`languages` input default `nl`, `publish` default `false`).
+- Each job uploads artifact `typing-packs-<lang>` with `<lang>.dict`,
+  `<lang>.zip`, `<lang>.manifest.json`, and `<lang>.stats.json`.
+- Manifest fields include `code`, `name`, `engine` (`mtkb-v1`), `version`,
+  `url`, `asset`, `sizeBytes`, `sha256` (of zip), `modelStats`, and `sources`
+  with name/url/license/attribution/sha256. `modelStats` records `format`
+  `dict`, format name, file `<lang>.dict`, and build statistics.
+- Release assets are uploaded to tag `lang-packs-2` only when `publish` is
+  true. URL pattern:
+  `https://github.com/material-apps/material-keyboard-models/releases/download/lang-packs-2/<code>.zip`.
 - Neural models are out of scope.
