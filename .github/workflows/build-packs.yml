@@ -1,0 +1,167 @@
+name: Build typing model packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: Comma-separated language codes to build (configured in tools/languages.py)
+        required: false
+        default: nl
+        type: string
+      publish:
+        description: Publish built packs to the lang-packs-2 GitHub Release
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Build matrix
+        id: matrix
+        env:
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          set -euo pipefail
+          matrix=$(python3 - <<'PY'
+          import json, os, re, sys
+          codes = [x.strip() for x in os.environ.get("LANGUAGES", "nl").split(",") if x.strip()]
+          if not codes:
+              sys.exit("languages input is empty")
+          for code in codes:
+              if not re.fullmatch(r"[a-z0-9_-]+", code):
+                  sys.exit(f"invalid language code: {code}")
+          print(json.dumps({"include": [{"lang": c} for c in codes]}))
+          PY
+          )
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Selected languages: $matrix"
+
+  build:
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and extract corpora
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/m2-$LANG_CODE"
+          corpus_dir="$work/corpus"
+          meta_dir="$work/meta"
+          rm -rf "$work"
+          mkdir -p "$corpus_dir" "$meta_dir"
+
+          python3 - <<'PY' > "$meta_dir/corpora.tsv"
+          import os, sys
+          sys.path.insert(0, os.path.join(os.getcwd(), "tools"))
+          from languages import language_config
+          cfg = language_config(os.environ["LANG_CODE"])
+          for c in cfg["corpora"]:
+              print("\t".join([c["name"], c["url"], c.get("sha256") or ""]))
+          PY
+          if [ ! -s "$meta_dir/corpora.tsv" ]; then
+            echo "::error::No corpora configured for $LANG_CODE"
+            exit 1
+          fi
+          : > "$meta_dir/hashes.tsv"
+
+          while IFS=$'\t' read -r name url pinned; do
+            archive="$work/$name.tar.gz"
+            echo "Downloading $name from $url"
+            curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o "$archive" "$url"
+            observed=$(sha256sum "$archive" | awk '{print $1}')
+            echo "$name sha256: $observed"
+            printf '%s\t%s\n' "$name" "$observed" >> "$meta_dir/hashes.tsv"
+            if [ -n "$pinned" ]; then
+              if [ "$pinned" != "$observed" ]; then
+                echo "::error::SHA-256 mismatch for $name: expected $pinned, got $observed"
+                exit 1
+              fi
+              echo "$name sha256 matches pinned value"
+            else
+              echo "::warning::$name sha256 not pinned; computed $observed"
+            fi
+            extract="$work/extract-$name"
+            mkdir -p "$extract"
+            tar -xzf "$archive" -C "$extract"
+            mapfile -d '' sentence_files < <(find "$extract" -type f -name '*sentences*.txt' -print0)
+            if [ "${#sentence_files[@]}" -eq 0 ]; then
+              echo "::error::No *sentences*.txt found in $name archive"
+              find "$extract" -type f | head -30
+              exit 1
+            fi
+            for f in "${sentence_files[@]}"; do
+              cp "$f" "$corpus_dir/$name-$(basename "$f")"
+              echo "Extracted $(basename "$f") ($(stat -c%s "$f") bytes)"
+            done
+            rm -rf "$extract" "$archive"
+          done < "$meta_dir/corpora.tsv"
+
+          echo "CORPUS_DIR=$corpus_dir" >> "$GITHUB_ENV"
+          echo "HASHES_FILE=$meta_dir/hashes.tsv" >> "$GITHUB_ENV"
+          echo "Corpus hashes:"
+          cat "$meta_dir/hashes.tsv"
+
+      - name: Build MTKB model
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python3 tools/build_mtkb.py "$LANG_CODE" "$CORPUS_DIR" "dist/$LANG_CODE.mtkb" \
+            --stats-out "dist/$LANG_CODE.stats.json" --hashes "$HASHES_FILE"
+
+      - name: Package zip and manifest
+        env:
+          LANG_CODE: ${{ matrix.lang }}
+        run: |
+          set -euo pipefail
+          python3 tools/package_pack.py "$LANG_CODE" dist
+          echo "Manifest:"
+          cat "dist/$LANG_CODE.manifest.json"
+
+      - name: Upload typing pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: typing-packs-${{ matrix.lang }}
+          path: |
+            dist/${{ matrix.lang }}.mtkb
+            dist/${{ matrix.lang }}.zip
+            dist/${{ matrix.lang }}.manifest.json
+            dist/${{ matrix.lang }}.stats.json
+          if-no-files-found: error
+
+      - name: Publish release assets
+        if: ${{ inputs.publish == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANG_CODE: ${{ matrix.lang }}
+        run: |
+          set -euo pipefail
+          tag="lang-packs-2"
+          files=("dist/$LANG_CODE.zip" "dist/$LANG_CODE.manifest.json")
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" \
+              --title "Language packs 2" \
+              --notes "Material Keyboard typing model language packs (MTKB v1)."
+          fi
