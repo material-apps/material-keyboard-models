@@ -116,7 +116,7 @@ def _leipzig(name, sha256=None):
     }
 
 
-def _language(code, name, alphabet, corpora, min_pair=20, ignore_chars=""):
+def _language(code, name, alphabet, corpora, min_pair=5, ignore_chars=""):
     cfg = {
         "code": code,
         "name": name,
@@ -147,7 +147,7 @@ LANGUAGES = {
         "max_words": 150_000,
         "min_word_count": 3,
         "max_bytes": 10_000_000,
-        "min_pair": 20,
+        "min_pair": 5,
         "max_pairs": READER_MAX_PAIRS,
         "corpora": [
             {
@@ -205,11 +205,11 @@ LANGUAGES = {
     "bn": _language("bn", "Bengali", BENGALI_ALPHABET, [
         _leipzig("ben_newscrawl_2017_1M", "02344cb5609ec8ee227ac66758b2ec193d9978db27044f95c2dd83957da36dbb"),
         _leipzig("ben-bd_web_2017_1M", "720066a7ad05432fde104dc03171e8b49d559f6c8135039e69f7fc93bb1d4347"),
-    ], min_pair=10),
+    ], min_pair=5),
     "ur": _language("ur", "Urdu", URDU_ALPHABET, [
         _leipzig("urd_newscrawl_2016_1M", "a08b70f8fa8415a9892320b5e7bf2809c5071fd668a417d055681f0e0c2b06fe"),
         _leipzig("urd-in_web_2015_100K", "b6eaf8e70a1b491085154cd4eb0773749b358dd54fed9bc3c64257cf88c44e4b"),
-    ], min_pair=10, ignore_chars=URDU_IGNORE_CHARS),
+    ], min_pair=5, ignore_chars=URDU_IGNORE_CHARS),
 }
 
 

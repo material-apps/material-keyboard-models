@@ -12,7 +12,7 @@ from languages import language_config
 
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 FIXED_MODE = 0o644 << 16
-RELEASE_TAG = "lang-packs-2"
+RELEASE_TAG = "lang-packs-3"
 RELEASE_BASE = "https://github.com/material-apps/material-keyboard-models/releases/download"
 
 

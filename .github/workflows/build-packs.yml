@@ -9,7 +9,7 @@ on:
         default: nl
         type: string
       publish:
-        description: Publish built packs to the lang-packs-2 GitHub Release
+        description: Publish built packs to the lang-packs-3 GitHub Release
         required: false
         default: false
         type: boolean
@@ -162,12 +162,12 @@ jobs:
           LANG_CODE: ${{ matrix.lang }}
         run: |
           set -euo pipefail
-          tag="lang-packs-2"
+          tag="lang-packs-3"
           files=("dist/$LANG_CODE.zip" "dist/$LANG_CODE.manifest.json")
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber
           else
             gh release create "$tag" "${files[@]}" \
-              --title "Language packs 2" \
+              --title "Language packs 3" \
               --notes "Material Keyboard typing model language packs (MTKB v1)."
           fi
