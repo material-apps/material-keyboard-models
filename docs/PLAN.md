@@ -5,11 +5,10 @@
 Material Keyboard typing model format (`.mtkb`, MTKB v1) pipeline is
 implemented (`tools/build_mtkb.py`, `tools/languages.py`,
 `tools/package_pack.py`, `.github/workflows/build-packs.yml`). All ten target
-languages (`nl`, `pl`, `tr`, `id`, `vi`, `ru`, `ar`, `hi`, `bn`, `ur`) are now
-configured with SHA-256-pinned Leipzig corpora and built in GitHub Actions as
-workflow artifacts. Only the earlier Dutch pilot `nl.zip` is published in
-release `lang-packs-2`; the nine new languages were built with
-`publish=false`.
+languages (`nl`, `pl`, `tr`, `id`, `vi`, `ru`, `ar`, `hi`, `bn`, `ur`) are
+configured with SHA-256-pinned Leipzig corpora and published in release
+`lang-packs-3` (20 assets: `<code>.zip` and `<code>.manifest.json` per
+language). The earlier Dutch pilot release `lang-packs-2` remains unchanged.
 
 The format is NOT AOSP BinaryDictionary-compatible; the `MTKB` magic header
 distinguishes it.
@@ -60,47 +59,56 @@ originals hosted by the app repository for now.
 - The builder counts unigrams, filters by `min_word_count` (3) and top
   `max_words` (150,000), then counts line-internal bigrams whose words are
   both in the vocabulary. Rare pairs are pruned periodically only if the pair
-  table grows large, then filtered by `min_pair` (`20` default; `10` for
-  `bn` and `ur`).
+  table grows large, then filtered by `min_pair` (5 for all languages,
+  including `bn` and `ur`).
+- Pair selection no longer uses upstream Hex's positive-gain threshold, which
+  discarded frequent structural pairs whose conditional probability was close
+  to their unigram prior. Every pair with count >= `min_pair` is kept by
+  frequency descending (count desc, deterministic tie-break by word ids) up
+  to the pair budget `(max_bytes - fixed - 64) // 5` (64-byte safety margin
+  on top of exact layout accounting). Pair costs still encode conditional
+  probability, so runtime ranking remains by P(word | previous).
 - Word ordering/alphabet mapping and quantized costs mirror upstream Hex's
   `write_model()`: sorted Unicode scalars become codes `1..A`, base code is
   `NFD(c)[0]`, words sort by code bytes, costs are `-ln(p) * 8` rounded and
-  clamped to 255. Pair scoring uses
-  `count(a,b) * ln((count(a,b)/count(a)) / (0.4 * count(b)/total))`, keeping
-  positive-gain pairs best first within the `max_bytes` budget.
+  clamped to 255. Word costs use `count(word)/total_tokens`; pair costs use
+  `count(a,b)/count(a)` (conditional probability).
 - First packs are `.mtkb`-only (a single `<code>.mtkb` per pack, no `.valid` or
   `.capitals` sidecars yet). Format is finalized as Material Keyboard typing
   model format (`.mtkb`, MTKB v1).
 
 ## Build status table
 
-All statistics are from the pinned build; `mtkb bytes` is the model file size
-inside `<code>.zip`. Build status is "built (workflow artifact)" for the nine
-new languages (`publish=false`) and "built (published pilot)" for `nl`.
+All statistics are from the pinned `lang-packs-3` build; `mtkb bytes` is the
+model file size inside `<code>.zip`. Every language was published to release
+`lang-packs-3`.
 
-| Lang | Corpora (Leipzig IDs) | Sentences | Tokens | Alphabet | Vocab | Pairs | MTKB bytes | Status |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| nl | nld_news_2024_1M, nld_wikipedia_2021_1M | 2,000,000 | 30,150,301 | 57 | 150,000 | 125,555 | 3,334,255 | built (published pilot) |
-| pl | pol_news_2024_1M, pol-com_web_2018_1M | 2,000,000 | 28,398,190 | 35 | 150,000 | 130,356 | 3,291,705 | built (workflow artifact) |
-| tr | tur_news_2024_1M, tur-tr_web_2019_1M | 2,000,000 | 28,755,638 | 32 | 150,000 | 126,917 | 3,338,833 | built (workflow artifact) |
-| id | ind_news_2024_1M, ind-com_web_2018_1M | 2,000,000 | 31,249,582 | 26 | 125,572 | 167,820 | 2,894,721 | built (workflow artifact) |
-| vi | vie_news_2022_1M, vie-vn_web_2015_1M | 2,000,000 | 49,858,171 | 93 | 47,449 | 199,466 | 1,696,459 | built (workflow artifact) |
-| ru | rus_news_2024_1M, rus_web_2002_1M | 1,999,998 | 23,932,086 | 33 | 150,000 | 100,454 | 3,153,059 | built (workflow artifact) |
-| ar | ara_news_2022_1M, ara-eg_web_2015_300K | 1,300,000 | 29,767,413 | 36 | 150,000 | 142,395 | 2,991,099 | built (workflow artifact) |
-| hi | hin_news_2022_1M, hin-in_web_2015_1M | 1,999,991 | 32,607,104 | 61 | 114,536 | 154,131 | 2,539,715 | built (workflow artifact) |
-| bn | ben_newscrawl_2017_1M, ben-bd_web_2017_1M | 1,999,988 | 25,495,704 | 60 | 150,000 | 272,022 | 3,875,373 | built (workflow artifact) |
-| ur | urd_newscrawl_2016_1M, urd-in_web_2015_100K | 1,100,000 | 27,389,481 | 49 | 73,489 | 213,212 | 2,171,109 | built (workflow artifact) |
+| Lang | Corpora (Leipzig IDs) | Sentences | Tokens | Alphabet | Vocab | Pairs | Pairs/word | Words w/ succ. | MTKB bytes | Status |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| nl | nld_news_2024_1M, nld_wikipedia_2021_1M | 2,000,000 | 30,150,301 | 57 | 150,000 | 531,213 | 3.54 | 26.48% | 5,362,545 | built (published lang-packs-3) |
+| pl | pol_news_2024_1M, pol-com_web_2018_1M | 2,000,000 | 28,398,190 | 35 | 150,000 | 643,889 | 4.29 | 46.54% | 5,859,370 | built (published lang-packs-3) |
+| tr | tur_news_2024_1M, tur-tr_web_2019_1M | 2,000,000 | 28,755,638 | 32 | 150,000 | 628,839 | 4.19 | 37.57% | 5,848,443 | built (published lang-packs-3) |
+| id | ind_news_2024_1M, ind-com_web_2018_1M | 2,000,000 | 31,249,582 | 26 | 125,572 | 692,602 | 5.52 | 29.38% | 5,518,631 | built (published lang-packs-3) |
+| vi | vie_news_2022_1M, vie-vn_web_2015_1M | 2,000,000 | 49,858,171 | 93 | 47,449 | 644,099 | 13.57 | 29.97% | 3,919,624 | built (published lang-packs-3) |
+| ru | rus_news_2024_1M, rus_web_2002_1M | 1,999,998 | 23,932,086 | 33 | 150,000 | 506,751 | 3.38 | 39.17% | 5,184,544 | built (published lang-packs-3) |
+| ar | ara_news_2022_1M, ara-eg_web_2015_300K | 1,300,000 | 29,767,413 | 36 | 150,000 | 679,101 | 4.53 | 40.02% | 5,674,629 | built (published lang-packs-3) |
+| hi | hin_news_2022_1M, hin-in_web_2015_1M | 1,999,991 | 32,607,104 | 61 | 114,536 | 579,296 | 5.06 | 34.08% | 4,665,540 | built (published lang-packs-3) |
+| bn | ben_newscrawl_2017_1M, ben-bd_web_2017_1M | 1,999,988 | 25,495,704 | 60 | 150,000 | 606,950 | 4.05 | 27.84% | 5,550,013 | built (published lang-packs-3) |
+| ur | urd_newscrawl_2016_1M, urd-in_web_2015_100K | 1,100,000 | 27,389,481 | 49 | 73,489 | 401,593 | 5.46 | 40.16% | 3,113,014 | built (published lang-packs-3) |
 
 For `ur`, 49 alphabet symbols occurred in the selected vocabulary out of 50
 configured. All other configured alphabets were fully used by the selected
-vocabulary.
+vocabulary. For all languages the candidate pair set at `min_pair` 5 fit
+inside the byte budget (pair-budget headroom ranged from 828,112 to
+1,377,384 pairs).
 
 ## Size and model budgets
 
-- Target up to ~10 MB per language (default config `max_bytes` 10,000,000).
+- Target up to ~10 MB per language (default config `max_bytes` 10,000,000;
+  pair budget subtracts a 64-byte safety margin after fixed layout sizes).
 - Reader caps: 250,000 words, 2,000,000 word pairs, 250 alphabet symbols,
   32,000,000-byte mapped model.
-- Largest model so far: `bn` at 3,875,373 bytes (well under the 10 MB target);
+- Largest model so far: `pl` at 5,859,370 bytes (well under the 10 MB target);
   all models stay within reader caps.
 
 ## Packaging and publication
@@ -114,7 +122,12 @@ vocabulary.
   with name/url/license/attribution/sha256. `modelStats` records `format`
   `mtkb`, format name, file `<lang>.mtkb`, and build statistics.
 - Release assets `<lang>.zip` and `<lang>.manifest.json` are uploaded to tag
-  `lang-packs-2` only when `publish` is true, using `--clobber` to replace
+  `lang-packs-3` only when `publish` is true, using `--clobber` to replace
   existing assets. URL pattern:
-  `https://github.com/material-apps/material-keyboard-models/releases/download/lang-packs-2/<code>.zip`.
+  `https://github.com/material-apps/material-keyboard-models/releases/download/lang-packs-3/<code>.zip`.
+  The earlier `lang-packs-2` release is left untouched.
+- `modelStats` includes successor coverage diagnostics (`wordsWithSuccessors`,
+  `wordsWithSuccessorsPct`, average/median successors, top-followed words,
+  sample top successors by cost) and budget headroom (`pairBudgetHeadroom`,
+  `bytesHeadroom`).
 - Neural models are out of scope.
